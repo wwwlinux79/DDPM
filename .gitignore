@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Dataset
+data/
+
+# Model checkpoints
+model_ckpts/
+*.pth
+*.pt
+*.ckpt
+
+# Generated images
+samples/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store

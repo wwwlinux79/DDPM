@@ -4,7 +4,16 @@ A PyTorch implementation of **Denoising Diffusion Probabilistic Models (DDPM)**.
 
 This project implements a DDPM model with a **U-Net noise prediction network** and trains it on the **MNIST dataset**.
 
-The implementation includes the forward diffusion process, reverse denoising process, sinusoidal timestep embedding, residual blocks, and self-attention blocks.
+The implementation includes:
+
+- Forward diffusion process
+- Reverse denoising process
+- Sinusoidal timestep embedding
+- Residual blocks
+- Self-attention blocks
+- U-Net based noise prediction
+- Model checkpoint saving
+- Image sampling
 
 ---
 
@@ -42,10 +51,10 @@ The project consists of two main components:
 1. **DDPM diffusion process**
 2. **U-Net noise prediction network**
 
-The overall pipeline is:
+The overall training pipeline is:
 
 ```text
-                 Input Image x₀
+                Input Image x₀
                        │
                        ▼
               ┌─────────────────┐
@@ -59,51 +68,51 @@ The overall pipeline is:
               ┌────────┴────────┐
               │                 │
               ▼                 ▼
-        Timestep t         U-Net Model
+         Timestep t          U-Net Model
               │                 │
               ▼                 ▼
        Time Embedding      Noise Prediction
               │                 │
               └────────┬────────┘
                        ▼
-                  εθ(xₜ, t)
+                 εθ(xₜ, t)
                        │
                        ▼
-                MSE Loss with ε
+                  MSE Loss
                        │
                        ▼
-                  Model Training
+                Model Training
 ```
 
-During sampling, the process is reversed:
+During sampling, the diffusion process is reversed:
 
 ```text
-              Gaussian Noise
-                   x_T
-                    │
-                    ▼
-               U-Net + t
-                    │
-                    ▼
-                 x_{T-1}
-                    │
-                    ▼
-               U-Net + t
-                    │
-                    ▼
-                  ...
-                    │
-                    ▼
-                  x_1
-                    │
-                    ▼
-               U-Net + t
-                    │
-                    ▼
-                  x_0
-                    │
-                    ▼
-             Generated Image
+                 Gaussian Noise
+                      x_T
+                       │
+                       ▼
+                   U-Net + t
+                       │
+                       ▼
+                    x_{T-1}
+                       │
+                       ▼
+                   U-Net + t
+                       │
+                       ▼
+                      ...
+                       │
+                       ▼
+                     x_1
+                       │
+                       ▼
+                   U-Net + t
+                       │
+                       ▼
+                     x_0
+                       │
+                       ▼
+                Generated Image
 ```
 
 ---
@@ -124,14 +133,16 @@ DDPM/
 │   └── img_utils.py         # Image processing and saving utilities
 │
 ├── samples/
-│   └── samples.png          # Generated samples
+│   └── samples.png          # Generated sample grid
 │
 ├── model_ckpts/
 │   └── ddpm.pth             # Trained model checkpoint
 │
 ├── train.py                 # Training script
 ├── sample.py                # Sampling script
+│
 ├── requirements.txt         # Python dependencies
+├── environment.yml          # Conda environment
 ├── README.md
 └── .gitignore
 ```
@@ -140,54 +151,63 @@ DDPM/
 
 ## ⚙️ Environment
 
-The project was developed using:
+The project was developed with:
 
 | Component | Version |
 |:---|:---|
 | Python | 3.10 |
-| PyTorch | See `requirements.txt` |
-| torchvision | See `requirements.txt` |
-| tqdm | See `requirements.txt` |
-| Pillow | See `requirements.txt` |
+| PyTorch | 2.5.1 |
+| torchvision | 0.20.1 |
+| matplotlib | 3.10.9 |
+| Pillow | 12.3.0 |
+| tqdm | 4.70.0 |
 
-### Create Environment
+### Option 1: Create Conda Environment
+
+The recommended way is to use the provided `environment.yml`:
+
+```bash
+conda env create -f environment.yml
+conda activate ddpm
+```
+
+### Option 2: Create Environment Manually
 
 ```bash
 conda create -n ddpm python=3.10
 conda activate ddpm
 ```
 
-### Install Dependencies
+Then install the Python dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
+> **Note:** PyTorch GPU support depends on the NVIDIA driver and CUDA environment of the machine. CUDA compatibility may vary between systems.
+
 ---
 
 ## 📦 Dataset
 
-This project uses the **MNIST** dataset.
+This project uses the **MNIST** handwritten digit dataset.
 
 The dataset is automatically downloaded by `torchvision` when running the training script.
 
-The images are processed and resized to:
+The input images are processed to:
 
 ```text
-32 × 32
+Image Size: 32 × 32
+Channels:   1
 ```
 
-with:
-
-```text
-1 input channel
-```
+The dataset does not need to be manually downloaded.
 
 ---
 
 ## 🔥 Training
 
-Run the training script:
+Run:
 
 ```bash
 python train.py
@@ -195,33 +215,33 @@ python train.py
 
 The default configuration trains the model for **5 epochs**.
 
-The training process samples a random timestep `t`, adds Gaussian noise to the original image, and trains the U-Net to predict the added noise.
+During training, a random timestep `t` is sampled for each image. Gaussian noise is then added to the original image, and the U-Net is trained to predict the added noise.
 
-The basic training process is:
+The training process is:
 
 ```text
         Original Image
-              │
-              ▼
+               │
+               ▼
         Sample timestep t
-              │
-              ▼
+               │
+               ▼
        Add Gaussian Noise
-              │
-              ▼
-             xₜ
-              │
-              ▼
-           U-Net
-              │
-              ▼
-       Predicted Noise εθ
-              │
-              ▼
-          MSE Loss
-              │
-              ▼
-        Update Parameters
+               │
+               ▼
+              xₜ
+               │
+               ▼
+            U-Net
+               │
+               ▼
+      Predicted Noise εθ
+               │
+               ▼
+           MSE Loss
+               │
+               ▼
+       Update Parameters
 ```
 
 The trained model is saved to:
@@ -255,28 +275,28 @@ The current default configuration is:
 
 ### Forward Diffusion
 
-The forward diffusion process gradually adds Gaussian noise to the original image:
+The forward diffusion process gradually adds Gaussian noise to the original image.
 
 ```text
 x₀
- │
- ▼
+│
+▼
 x₁
- │
- ▼
+│
+▼
 x₂
- │
- ▼
+│
+▼
 ⋮
- │
- ▼
+│
+▼
 xₜ
- │
- ▼
+│
+▼
 x_T
 ```
 
-The noisy image can be sampled using:
+A noisy image can be sampled using:
 
 ```text
 xₜ = √α̅ₜ x₀ + √(1 - α̅ₜ) ε
@@ -287,7 +307,7 @@ where:
 - `x₀` is the original image
 - `xₜ` is the noisy image at timestep `t`
 - `ε ~ N(0, I)` is Gaussian noise
-- `α̅ₜ` controls the noise level
+- `α̅ₜ` controls the signal-to-noise ratio at timestep `t`
 
 ---
 
@@ -297,16 +317,16 @@ The U-Net receives the noisy image and timestep:
 
 ```text
 xₜ
- t
+t
 ```
 
-and predicts the noise added to the image:
+and predicts the noise contained in the noisy image:
 
 ```text
 εθ(xₜ, t)
 ```
 
-The training objective is the mean squared error between the predicted noise and the actual noise:
+The training objective is the mean squared error between the predicted noise and the actual Gaussian noise:
 
 ```text
 L = MSE(εθ(xₜ, t), ε)
@@ -366,13 +386,13 @@ Predicted Noise
 
 The residual blocks combine convolutional feature extraction with timestep information.
 
-The timestep embedding is projected and added to the feature representation.
+The timestep embedding is projected using a linear layer and incorporated into the feature representation.
 
 ```text
 Image Feature
       │
       ▼
- GroupNorm
+  GroupNorm
       │
       ▼
     SiLU
@@ -398,9 +418,9 @@ Image Feature
 
 ## 👀 Attention Blocks
 
-Self-attention is used to model relationships between different spatial locations.
+Self-attention is used to model relationships between different spatial locations in the feature map.
 
-For a feature map:
+For an input feature map:
 
 ```text
 (B, C, H, W)
@@ -412,20 +432,21 @@ the spatial dimensions are flattened:
 (B, H × W, C)
 ```
 
-The model then computes:
+The model computes:
 
 ```text
 Q = XW_Q
+
 K = XW_K
+
 V = XW_V
 ```
 
 and performs scaled dot-product attention:
 
 ```text
-Attention(Q,K,V)
-=
-softmax(QKᵀ / √dₖ)V
+Attention(Q, K, V)
+= softmax(QKᵀ / √dₖ)V
 ```
 
 The resulting features are projected back to the original spatial representation:
@@ -474,13 +495,17 @@ x_1
 x_0
 ```
 
-The final output is converted into an image and saved in the `samples/` directory.
+The final output is converted into an image and saved in:
+
+```text
+samples/
+```
 
 ---
 
 ## 📈 Results
 
-The trained model is able to generate handwritten digit images from pure Gaussian noise.
+The trained DDPM is able to generate handwritten digit images from pure Gaussian noise.
 
 ### Generated Samples
 
@@ -496,19 +521,28 @@ The trained model is able to generate handwritten digit images from pure Gaussia
 
 ## 🛠️ Usage
 
-### 1. Train the model
+### 1. Create the Environment
+
+```bash
+conda env create -f environment.yml
+conda activate ddpm
+```
+
+### 2. Train the Model
 
 ```bash
 python train.py
 ```
 
-### 2. Generate samples
+### 3. Generate Samples
+
+After training:
 
 ```bash
 python sample.py
 ```
 
-### 3. View generated images
+### 4. View Generated Images
 
 Generated images are saved under:
 
